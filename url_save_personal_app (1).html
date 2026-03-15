@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>אפליקציית ציור אישית</title>
+  <style>
+    :root {
+      --bg1: #f7fbff;
+      --bg2: #eef6ff;
+      --card: #ffffff;
+      --text: #20304a;
+      --muted: #64748b;
+      --line: #d7e3f0;
+      --accent: #3b82f6;
+      --accent-2: #8b5cf6;
+      --soft: #eaf3ff;
+      --danger: #ef4444;
+      --success: #15803d;
+      --shadow: 0 12px 30px rgba(37, 99, 235, 0.08);
+      --radius: 22px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    body {
+      padding: max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom)) 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    .hero {
+      text-align: center;
+      background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 5vw, 34px);
+      line-height: 1.15;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      color: #1d4ed8;
+      background: var(--soft);
+      padding: 7px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+
+    .canvas-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .canvas-title h2,
+    .controls h2 {
+      margin: 0;
+      font-size: 20px;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .canvas-shell {
+      border: 2px solid var(--line);
+      border-radius: 20px;
+      overflow: hidden;
+      background: white;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: min(58vh, 560px);
+      min-height: 300px;
+      background: white;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .controls {
+      display: grid;
+      gap: 12px;
+    }
+
+    .toolbar-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .control {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fbff;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 10px 12px;
+      min-height: 46px;
+      font-size: 15px;
+    }
+
+    .control span {
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    input[type="color"] {
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"] {
+      width: 120px;
+    }
+
+    button {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: white;
+      border-radius: 16px;
+      padding: 13px 16px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 48px;
+      flex: 1 1 150px;
+      box-shadow: 0 6px 16px rgba(59, 130, 246, 0.2);
+    }
+
+    button.secondary {
+      background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+    }
+
+    button.ghost {
+      background: #eef2ff;
+      color: #3730a3;
+      box-shadow: none;
+    }
+
+    button.danger {
+      background: #fee2e2;
+      color: var(--danger);
+      box-shadow: none;
+    }
+
+    .field-label {
+      font-size: 14px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .linkbox {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      font-size: 13px;
+      min-height: 50px;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .status {
+      min-height: 18px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--success);
+      text-align: center;
+    }
+
+    .small {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 14px; }
+      .toolbar-row { gap: 8px; }
+      button { flex-basis: 100%; }
+      canvas { min-height: 280px; }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .app { max-width: 980px; }
+      .canvas-layout {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 14px;
+        align-items: start;
+      }
+      .canvas-card { order: 1; }
+      .controls-card { order: 2; }
+      canvas {
+        height: calc(100vh - 110px);
+        min-height: 260px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="card hero">
+      <div class="badge">אפליקציה פשוטה וידידותית לכל גיל</div>
+      <h1>לוח ציור אישי</h1>
+      <p>מציירים, שומרים, מעתיקים קישור אישי, פותחים מחדש מאותו קישור, ומורידים את הציור כ־PNG. בלי הרשמה ובלי מסד נתונים.</p>
+    </section>
+
+    <div class="canvas-layout">
+      <section class="card canvas-card">
+        <div class="canvas-title">
+          <h2>ציירו כאן</h2>
+          <div class="hint">אפשר לצייר עם אצבע, עכבר או עט דיגיטלי</div>
+        </div>
+        <div class="canvas-shell">
+          <canvas id="canvas"></canvas>
+        </div>
+      </section>
+
+      <section class="card controls controls-card">
+        <h2>כלי ציור ושמירה</h2>
+
+        <div class="toolbar-row">
+          <div class="control">
+            <span>צבע</span>
+            <input id="color" type="color" value="#111111" />
+          </div>
+          <div class="control">
+            <span>עובי</span>
+            <input id="size" type="range" min="1" max="18" step="1" value="4" />
+            <strong id="sizeValue">4</strong>
+          </div>
+        </div>
+
+        <div class="toolbar-row">
+          <button id="saveBtn">צור קישור אישי</button>
+          <button id="copyBtn" class="secondary" type="button">העתק קישור</button>
+        </div>
+
+        <div class="toolbar-row">
+          <button id="openBtn" class="ghost" type="button">פתח מהקישור</button>
+          <button id="downloadBtn" class="ghost" type="button">הורד PNG</button>
+        </div>
+
+        <div class="toolbar-row">
+          <button id="undoBtn" class="ghost" type="button">בטל פעולה</button>
+          <button id="clearBtn" class="danger" type="button">נקה הכול</button>
+        </div>
+
+        <div>
+          <div class="field-label">הקישור האישי שלך</div>
+          <input id="shareUrl" class="linkbox" type="text" readonly placeholder="הקישור יופיע כאן אחרי שמירה" />
+        </div>
+
+        <div class="status" id="status"></div>
+        <p class="small">שמרו את הקישור כדי לחזור לציור בהמשך. אם הקישור אבד, לא ניתן לשחזר את הציור.</p>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const colorInput = document.getElementById('color');
+    const sizeInput = document.getElementById('size');
+    const sizeValue = document.getElementById('sizeValue');
+    const saveBtn = document.getElementById('saveBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const openBtn = document.getElementById('openBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+    const undoBtn = document.getElementById('undoBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const shareUrlInput = document.getElementById('shareUrl');
+    const statusEl = document.getElementById('status');
+
+    let strokes = [];
+    let currentStroke = null;
+    let isDrawing = false;
+
+    function setStatus(text) {
+      statusEl.textContent = text;
+      clearTimeout(window.__statusTimer);
+      if (text) {
+        window.__statusTimer = setTimeout(() => {
+          if (statusEl.textContent === text) statusEl.textContent = '';
+        }, 2200);
+      }
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * ratio);
+      canvas.height = Math.round(rect.height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      redraw();
+    }
+
+    function getPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      const source = event.touches ? event.touches[0] : event;
+      return {
+        x: source.clientX - rect.left,
+        y: source.clientY - rect.top
+      };
+    }
+
+    function drawStroke(stroke) {
+      if (!stroke || !stroke.points || stroke.points.length === 0) return;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = stroke.color;
+      ctx.lineWidth = stroke.size;
+      ctx.beginPath();
+      ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+      if (stroke.points.length === 1) {
+        ctx.lineTo(stroke.points[0].x + 0.01, stroke.points[0].y + 0.01);
+      } else {
+        for (let i = 1; i < stroke.points.length; i++) {
+          ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+        }
+      }
+      ctx.stroke();
+    }
+
+    function redraw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      strokes.forEach(drawStroke);
+      if (currentStroke) drawStroke(currentStroke);
+    }
+
+    function startDrawing(event) {
+      event.preventDefault();
+      isDrawing = true;
+      currentStroke = {
+        color: colorInput.value,
+        size: Number(sizeInput.value),
+        points: [getPoint(event)]
+      };
+      redraw();
+    }
+
+    function moveDrawing(event) {
+      if (!isDrawing || !currentStroke) return;
+      event.preventDefault();
+      currentStroke.points.push(getPoint(event));
+      redraw();
+    }
+
+    function endDrawing(event) {
+      if (!isDrawing || !currentStroke) return;
+      event.preventDefault();
+      strokes.push(currentStroke);
+      currentStroke = null;
+      isDrawing = false;
+      redraw();
+      updateShareUrl();
+    }
+
+    function encodeState(state) {
+      const json = JSON.stringify(state);
+      return encodeURIComponent(btoa(unescape(encodeURIComponent(json))));
+    }
+
+    function decodeState(encoded) {
+      const json = decodeURIComponent(escape(atob(decodeURIComponent(encoded))));
+      return JSON.parse(json);
+    }
+
+    function buildState() {
+      return { strokes };
+    }
+
+    function buildShareUrl() {
+      const encoded = encodeState(buildState());
+      return `${window.location.origin}${window.location.pathname}#${encoded}`;
+    }
+
+    function updateShareUrl() {
+      try {
+        const url = buildShareUrl();
+        shareUrlInput.value = url;
+        const hash = url.split('#')[1] || '';
+        history.replaceState(null, '', '#' + hash);
+      } catch (error) {
+        shareUrlInput.value = '';
+      }
+    }
+
+    function loadFromHash() {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (!hash) return;
+      try {
+        const state = decodeState(hash);
+        strokes = Array.isArray(state.strokes) ? state.strokes : [];
+        redraw();
+        shareUrlInput.value = window.location.href;
+      } catch (error) {
+        console.error('Invalid URL data', error);
+      }
+    }
+
+    sizeInput.addEventListener('input', () => {
+      sizeValue.textContent = sizeInput.value;
+    });
+
+    saveBtn.addEventListener('click', () => {
+      updateShareUrl();
+      setStatus('הקישור האישי נוצר.');
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!shareUrlInput.value) updateShareUrl();
+      try {
+        await navigator.clipboard.writeText(shareUrlInput.value);
+      } catch (e) {
+        shareUrlInput.select();
+        document.execCommand('copy');
+      }
+      setStatus('הקישור הועתק.');
+    });
+
+    openBtn.addEventListener('click', () => {
+      if (!shareUrlInput.value) updateShareUrl();
+      window.open(shareUrlInput.value, '_blank');
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'drawing.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    });
+
+    undoBtn.addEventListener('click', () => {
+      strokes.pop();
+      redraw();
+      updateShareUrl();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      strokes = [];
+      currentStroke = null;
+      redraw();
+      updateShareUrl();
+      setStatus('הציור נמחק.');
+    });
+
+    canvas.addEventListener('mousedown', startDrawing);
+    canvas.addEventListener('mousemove', moveDrawing);
+    window.addEventListener('mouseup', endDrawing);
+
+    canvas.addEventListener('touchstart', startDrawing, { passive: false });
+    canvas.addEventListener('touchmove', moveDrawing, { passive: false });
+    window.addEventListener('touchend', endDrawing, { passive: false });
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 250));
+
+    loadFromHash();
+    resizeCanvas();
+    updateShareUrl();
+  </script>
+</body>
+</html>
